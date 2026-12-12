@@ -1,0 +1,6 @@
+{
+  "name": "PSD Exam Studio",
+  "description": "Interactive practice quiz for UTS & UAS Pengantar Sistem Dijital (2022, 2023, 2024, 2025) with exact questions, original circuit diagrams, automatic grading, and verified solutions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
