@@ -9,6 +9,7 @@ import type {
   QuestionGrade,
   QuizQuestion,
 } from '../types/quiz';
+import { resolveAssetUrl } from '../utils/assetUrl';
 import { RichText } from './RichText';
 
 interface QuestionRendererProps {
@@ -52,12 +53,12 @@ function FieldControl({
   const isWrong = isGraded && !fieldGrade.correct;
 
   const stateBorder = isCorrect
-    ? 'border-emerald-600 bg-emerald-50/60 text-emerald-950'
+    ? 'border-[var(--ok-border)] bg-[var(--ok-bg)] text-[var(--ink)]'
     : isWrong
-      ? 'border-red-600 bg-red-50/60 text-red-950'
-      : 'border-slate-300 bg-white text-slate-900 hover:border-slate-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20';
+      ? 'border-[var(--err-border)] bg-[var(--err-bg)] text-[var(--ink)]'
+      : 'border-[var(--line-strong)] bg-[var(--bg)] text-[var(--ink)] hover:border-[var(--ink)]/60 focus:border-[var(--ink)] focus:ring-2 focus:ring-[var(--ink)]/15';
 
-  const baseControl = `rounded-md border font-mono text-sm tabular-nums transition-colors outline-none ${
+  const baseControl = `rounded-[4px] border font-mono text-sm tabular-nums transition-colors outline-none ${
     compact ? 'h-9 px-2' : 'h-10 px-2.5'
   } ${WIDTH_CLASS[field.width ?? 'sm']} ${stateBorder} ${
     locked ? 'cursor-not-allowed opacity-90' : ''
@@ -67,7 +68,7 @@ function FieldControl({
     <span className="inline-flex flex-col items-start gap-1 align-middle">
       <span className="inline-flex items-center gap-1.5">
         {field.prefix && (
-          <span className="font-mono text-xs font-medium text-slate-600">{field.prefix}</span>
+          <span className="font-mono text-xs font-medium text-[var(--muted)]">{field.prefix}</span>
         )}
         {field.kind === 'select' ? (
           <select
@@ -99,7 +100,7 @@ function FieldControl({
         )}
         {isCorrect && (
           <span
-            className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700"
+            className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--ok-bg)] text-[var(--ok-ink)]"
             title="Correct"
             aria-label="Correct"
           >
@@ -108,7 +109,7 @@ function FieldControl({
         )}
         {isWrong && (
           <span
-            className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-700"
+            className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--err-bg)] text-[var(--err-ink)]"
             title={`Incorrect. Expected: ${fieldGrade.expectedDisplay}`}
             aria-label={`Incorrect. Expected ${fieldGrade.expectedDisplay}`}
           >
@@ -117,7 +118,7 @@ function FieldControl({
         )}
       </span>
       {isWrong && (
-        <span className="font-mono text-[11px] font-medium text-red-700 leading-tight">
+        <span className="font-mono text-[11px] font-medium text-[var(--err-ink)] leading-tight">
           Key: {fieldGrade.expectedDisplay}
         </span>
       )}
@@ -142,7 +143,7 @@ export function QuestionRenderer({
           return (
             <pre
               key={idx}
-              className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 font-mono text-sm leading-relaxed text-slate-900 overflow-x-auto"
+              className="rounded-[4px] border border-[var(--line)] bg-[var(--surface)] px-4 py-3 font-mono text-sm leading-relaxed text-[var(--ink)] overflow-x-auto"
             >
               {block.text}
             </pre>
@@ -153,16 +154,16 @@ export function QuestionRenderer({
             <p
               className={
                 block.variant === 'subheading'
-                  ? 'text-[15px] font-semibold text-slate-900 pt-1'
+                  ? 'text-[15px] font-semibold text-[var(--ink)] pt-1'
                   : block.variant === 'note'
-                    ? 'text-sm font-medium text-slate-700'
-                    : 'text-[15px] leading-relaxed text-slate-800'
+                    ? 'text-sm font-medium text-[var(--muted)]'
+                    : 'text-[15px] leading-[1.65] text-[var(--ink)]'
               }
             >
               <RichText text={block.text} />
             </p>
             {block.bullets && (
-              <ul className="list-disc pl-6 space-y-1 text-[15px] text-slate-700">
+              <ul className="list-disc pl-6 space-y-1 text-[15px] leading-[1.65] text-[var(--ink)]/85">
                 {block.bullets.map((b, bi) => (
                   <li key={bi}>
                     <RichText text={b} />
@@ -171,7 +172,7 @@ export function QuestionRenderer({
               </ul>
             )}
             {block.numbered && (
-              <ol className="list-decimal pl-6 space-y-1 text-[15px] text-slate-700">
+              <ol className="list-decimal pl-6 space-y-1 text-[15px] leading-[1.65] text-[var(--ink)]/85">
                 {block.numbered.map((n, ni) => (
                   <li key={ni}>
                     <RichText text={n} />
@@ -194,25 +195,25 @@ export function QuestionRenderer({
             }
           >
             {block.images.map((img, iIdx) => (
-              <figure
-                key={iIdx}
-                className="group relative rounded-xl border border-slate-200 bg-white p-3 max-w-full"
-              >
-                <img
-                  src={img.src}
-                  alt={img.alt}
-                  referrerPolicy="no-referrer"
-                  style={{ maxWidth: img.maxWidth ?? '640px' }}
-                  className="w-full h-auto rounded object-contain bg-white"
-                />
+              <figure key={iIdx} className="max-w-full">
                 <button
                   type="button"
                   onClick={() => onOpenDiagram(img)}
                   aria-label={`Inspect diagram fullscreen: ${img.alt}`}
-                  className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-600 transition-colors"
+                  className="group relative block max-w-full rounded-[4px] border border-[var(--line)] bg-[var(--diagram-bg)] p-3 text-left transition-colors hover:border-[var(--ink)] focus-visible:outline-2 focus-visible:outline-[var(--ink)] cursor-zoom-in overflow-hidden"
                 >
-                  <Maximize2 className="h-3.5 w-3.5" />
-                  Zoom Diagram
+                  <img
+                    src={resolveAssetUrl(img.src)}
+                    alt={img.alt}
+                    style={{ maxWidth: img.maxWidth ?? '640px' }}
+                    className="diagram-img w-full h-auto object-contain transition-transform duration-150 group-hover:scale-[1.01] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute right-2.5 top-2.5 inline-flex h-7 w-7 items-center justify-center rounded-[4px] border border-[var(--line)] bg-[var(--bg)]/95 text-[var(--muted)] opacity-0 transition-opacity duration-150 group-hover:border-[var(--ink)] group-hover:text-[var(--ink)] group-hover:opacity-100 group-focus-visible:opacity-100"
+                  >
+                    <Maximize2 className="h-3.5 w-3.5" />
+                  </span>
                 </button>
               </figure>
             ))}
@@ -226,12 +227,14 @@ export function QuestionRenderer({
             {block.lines.map((line, lIdx) => (
               <div
                 key={lIdx}
-                className={`flex flex-wrap items-center gap-x-1.5 gap-y-2 text-[15px] leading-relaxed text-slate-800 ${
-                  line.bullet ? 'pl-5 relative before:content-["•"] before:absolute before:left-1 before:text-slate-400' : ''
+                className={`flex flex-wrap items-center gap-x-1.5 gap-y-2 text-[15px] leading-[1.65] text-[var(--ink)] ${
+                  line.bullet
+                    ? 'pl-5 relative before:content-["•"] before:absolute before:left-1 before:text-[var(--muted)]'
+                    : ''
                 }`}
               >
                 {line.numbered && (
-                  <span className="font-mono text-sm font-semibold text-slate-700 mr-1 tabular-nums">
+                  <span className="font-mono text-sm font-semibold text-[var(--ink)] mr-1 tabular-nums">
                     {line.numbered}
                   </span>
                 )}
@@ -240,7 +243,7 @@ export function QuestionRenderer({
                     return (
                       <span
                         key={sIdx}
-                        className={`${seg.bold ? 'font-semibold text-slate-900' : ''} ${
+                        className={`${seg.bold ? 'font-semibold text-[var(--ink)]' : ''} ${
                           seg.italic ? 'italic' : ''
                         } ${seg.mono ? 'font-mono' : ''}`}
                       >
@@ -248,7 +251,10 @@ export function QuestionRenderer({
                       </span>
                     );
                   }
-                  const val = typeof answers[seg.field.id] === 'string' ? (answers[seg.field.id] as string) : '';
+                  const val =
+                    typeof answers[seg.field.id] === 'string'
+                      ? (answers[seg.field.id] as string)
+                      : '';
                   return (
                     <FieldControl
                       key={seg.field.id}
@@ -269,18 +275,21 @@ export function QuestionRenderer({
 
       case 'table': {
         return (
-          <div key={idx} className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+          <div
+            key={idx}
+            className="overflow-x-auto rounded-[6px] border border-[var(--line)] bg-[var(--bg)]"
+          >
             <table className="w-full border-collapse text-sm">
               {block.headers && block.headers.length > 0 && (
                 <thead>
                   {block.headers.map((headerRow, rIdx) => (
-                    <tr key={rIdx} className="bg-slate-50 border-b border-slate-200">
+                    <tr key={rIdx} className="bg-[var(--surface)] border-b border-[var(--line)]">
                       {headerRow.map((hCell, cIdx) => (
                         <th
                           key={cIdx}
                           colSpan={hCell.colSpan}
                           rowSpan={hCell.rowSpan}
-                          className="border-r last:border-r-0 border-slate-200 px-3 py-2.5 text-center font-semibold text-slate-800 whitespace-nowrap"
+                          className="border-r last:border-r-0 border-[var(--line)] px-3 py-2.5 text-center font-semibold text-[var(--ink)] whitespace-nowrap"
                         >
                           <RichText text={hCell.label} />
                         </th>
@@ -293,17 +302,17 @@ export function QuestionRenderer({
                 {block.rows.map((row, rIdx) => (
                   <tr
                     key={rIdx}
-                    className="border-b last:border-b-0 border-slate-200 hover:bg-slate-50/40"
+                    className="border-b last:border-b-0 border-[var(--line)] hover:bg-[var(--surface-hover)] transition-colors"
                   >
                     {row.map((cell, cIdx) => (
                       <td
                         key={cIdx}
                         colSpan={cell.colSpan}
                         rowSpan={cell.rowSpan}
-                        className={`border-r last:border-r-0 border-slate-200 ${
+                        className={`border-r last:border-r-0 border-[var(--line)] ${
                           block.compact ? 'px-1.5 py-1.5' : 'px-3 py-2.5'
                         } ${
-                          cell.type === 'static' && cell.subtle ? 'bg-slate-50' : ''
+                          cell.type === 'static' && cell.subtle ? 'bg-[var(--surface)]' : ''
                         } ${
                           cell.type === 'static' && cell.align === 'left'
                             ? 'text-left'
@@ -314,7 +323,7 @@ export function QuestionRenderer({
                       >
                         {cell.type === 'static' ? (
                           <span
-                            className={`text-slate-800 ${cell.bold ? 'font-semibold text-slate-900' : ''} ${
+                            className={`text-[var(--ink)] ${cell.bold ? 'font-semibold' : ''} ${
                               cell.mono ? 'font-mono tabular-nums' : ''
                             }`}
                           >
@@ -349,24 +358,21 @@ export function QuestionRenderer({
 
       case 'kmap_group': {
         return (
-          <div key={idx} className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div key={idx} className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {block.maps.map((kmap, mIdx) => (
-              <div
-                key={mIdx}
-                className="rounded-xl border border-slate-200 bg-slate-50/40 p-4 space-y-3"
-              >
-                <h4 className="text-sm font-semibold text-slate-900">{kmap.title}</h4>
-                <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+              <div key={mIdx} className="space-y-3">
+                <h4 className="text-sm font-semibold text-[var(--ink)]">{kmap.title}</h4>
+                <div className="overflow-x-auto rounded-[6px] border border-[var(--line)] bg-[var(--bg)]">
                   <table className="w-full border-collapse text-sm">
                     <thead>
-                      <tr className="bg-slate-50 border-b border-slate-200">
-                        <th className="border-r border-slate-200 px-3 py-2 text-center font-mono text-xs font-semibold text-slate-600">
+                      <tr className="bg-[var(--surface)] border-b border-[var(--line)]">
+                        <th className="border-r border-[var(--line)] px-3 py-2 text-center font-mono text-xs font-semibold text-[var(--muted)]">
                           {kmap.cornerLabel ?? ''}
                         </th>
                         {kmap.colHeaders.map((ch, cIdx) => (
                           <th
                             key={cIdx}
-                            className="border-r last:border-r-0 border-slate-200 px-3 py-2 text-center font-mono text-xs font-semibold text-slate-800"
+                            className="border-r last:border-r-0 border-[var(--line)] px-3 py-2 text-center font-mono text-xs font-semibold text-[var(--ink)]"
                           >
                             <RichText text={ch} />
                           </th>
@@ -375,14 +381,14 @@ export function QuestionRenderer({
                     </thead>
                     <tbody>
                       {kmap.rowHeaders.map((rh, rIdx) => (
-                        <tr key={rIdx} className="border-b last:border-b-0 border-slate-200">
-                          <th className="border-r border-slate-200 bg-slate-50 px-3 py-2 text-center font-mono text-xs font-semibold text-slate-800 whitespace-nowrap">
+                        <tr key={rIdx} className="border-b last:border-b-0 border-[var(--line)]">
+                          <th className="border-r border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-center font-mono text-xs font-semibold text-[var(--ink)] whitespace-nowrap">
                             <RichText text={rh} />
                           </th>
                           {kmap.cells[rIdx].map((cellField) => (
                             <td
                               key={cellField.id}
-                              className="border-r last:border-r-0 border-slate-200 px-2 py-2 text-center"
+                              className="border-r last:border-r-0 border-[var(--line)] px-2 py-2 text-center"
                             >
                               <FieldControl
                                 field={cellField}
@@ -406,7 +412,7 @@ export function QuestionRenderer({
                 </div>
                 {kmap.equationField && (
                   <div className="flex flex-wrap items-center gap-2 pt-1">
-                    <span className="font-mono text-sm font-semibold text-slate-800">
+                    <span className="font-mono text-sm font-semibold text-[var(--ink)]">
                       {kmap.equationLabel}
                     </span>
                     <FieldControl
@@ -434,12 +440,13 @@ export function QuestionRenderer({
         return (
           <div
             key={idx}
-            className={`divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white ${
+            className={`divide-y divide-[var(--line)] rounded-[6px] border border-[var(--line)] bg-[var(--bg)] ${
               hasImages ? 'max-w-full' : 'max-w-lg'
             }`}
           >
             {block.rows.map((row) => {
-              const val = typeof answers[row.field.id] === 'string' ? (answers[row.field.id] as string) : '';
+              const val =
+                typeof answers[row.field.id] === 'string' ? (answers[row.field.id] as string) : '';
               return (
                 <div
                   key={row.field.id}
@@ -448,26 +455,27 @@ export function QuestionRenderer({
                   } justify-between gap-4 px-4 py-3`}
                 >
                   {row.image ? (
-                    <div className="flex flex-col items-start gap-2 min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => onOpenDiagram(row.image!)}
+                      aria-label={`Inspect diagram fullscreen: ${row.image.alt}`}
+                      className="group relative block max-w-full rounded-[4px] border border-[var(--line)] bg-[var(--diagram-bg)] p-2 text-left transition-colors hover:border-[var(--ink)] focus-visible:outline-2 focus-visible:outline-[var(--ink)] cursor-zoom-in overflow-hidden"
+                    >
                       <img
-                        src={row.image.src}
+                        src={resolveAssetUrl(row.image.src)}
                         alt={row.image.alt}
-                        referrerPolicy="no-referrer"
                         style={{ maxWidth: row.image.maxWidth ?? '340px' }}
-                        className="w-full h-auto rounded border border-slate-100 bg-white object-contain"
+                        className="diagram-img w-full h-auto object-contain transition-transform duration-150 group-hover:scale-[1.01] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                       />
-                      <button
-                        type="button"
-                        onClick={() => onOpenDiagram(row.image!)}
-                        aria-label={`Inspect diagram fullscreen: ${row.image.alt}`}
-                        className="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute right-2 top-2 inline-flex h-6 w-6 items-center justify-center rounded-[4px] border border-[var(--line)] bg-[var(--bg)]/95 text-[var(--muted)] opacity-0 transition-opacity duration-150 group-hover:border-[var(--ink)] group-hover:text-[var(--ink)] group-hover:opacity-100 group-focus-visible:opacity-100"
                       >
                         <Maximize2 className="h-3 w-3" />
-                        Zoom
-                      </button>
-                    </div>
+                      </span>
+                    </button>
                   ) : (
-                    <span className="font-mono text-sm font-semibold text-slate-900">
+                    <span className="font-mono text-sm font-semibold text-[var(--ink)]">
                       <RichText text={row.prompt ?? ''} />
                     </span>
                   )}
@@ -514,30 +522,32 @@ export function QuestionRenderer({
         return (
           <fieldset key={idx} className="space-y-2.5">
             {block.prompt && (
-              <legend className="text-sm font-medium text-slate-700 mb-2">{block.prompt}</legend>
+              <legend className="text-sm font-medium text-[var(--muted)] mb-2">
+                {block.prompt}
+              </legend>
             )}
             <div className="space-y-2 max-w-xl">
               {block.options.map((opt) => {
                 const isChecked = selected.includes(opt);
                 const isCorrectOpt = correctSet.has(opt);
                 let rowStyle =
-                  'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60';
+                  'border-[var(--line)] bg-[var(--bg)] hover:border-[var(--line-strong)] hover:bg-[var(--surface-hover)]';
                 if (showFeedback && cGrade) {
                   if (isChecked && isCorrectOpt) {
-                    rowStyle = 'border-emerald-500 bg-emerald-50/70';
+                    rowStyle = 'border-[var(--ok-border)] bg-[var(--ok-bg)]';
                   } else if (isChecked && !isCorrectOpt) {
-                    rowStyle = 'border-red-500 bg-red-50/70';
+                    rowStyle = 'border-[var(--err-border)] bg-[var(--err-bg)]';
                   } else if (!isChecked && isCorrectOpt) {
-                    rowStyle = 'border-emerald-300 bg-emerald-50/30';
+                    rowStyle = 'border-[var(--ok-border-soft)] bg-[var(--ok-bg)]';
                   }
                 } else if (isChecked) {
-                  rowStyle = 'border-blue-600 bg-blue-50/50';
+                  rowStyle = 'border-[var(--ink)] bg-[var(--surface)]';
                 }
 
                 return (
                   <label
                     key={opt}
-                    className={`flex items-center justify-between gap-3 rounded-lg border px-4 py-3 text-[15px] text-slate-800 transition-colors ${
+                    className={`flex items-center justify-between gap-3 rounded-[4px] border px-4 py-3 text-[15px] text-[var(--ink)] transition-colors ${
                       locked ? 'cursor-not-allowed' : 'cursor-pointer'
                     } ${rowStyle}`}
                   >
@@ -548,24 +558,24 @@ export function QuestionRenderer({
                         checked={isChecked}
                         disabled={locked}
                         onChange={() => toggleOption(opt)}
-                        className="h-4 w-4 accent-blue-700"
+                        className="h-4 w-4 accent-[var(--ink)]"
                       />
                       <span>
                         <RichText text={opt} />
                       </span>
                     </span>
                     {showFeedback && cGrade && isChecked && isCorrectOpt && (
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--ok-ink)]">
                         <Check className="h-4 w-4" /> Correct
                       </span>
                     )}
                     {showFeedback && cGrade && isChecked && !isCorrectOpt && (
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-red-700">
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--err-ink)]">
                         <X className="h-4 w-4" /> Incorrect
                       </span>
                     )}
                     {showFeedback && cGrade && !isChecked && isCorrectOpt && (
-                      <span className="text-xs font-medium text-emerald-700">
+                      <span className="text-xs font-medium text-[var(--ok-ink)]">
                         Correct answer
                       </span>
                     )}

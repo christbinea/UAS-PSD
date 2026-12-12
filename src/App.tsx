@@ -6,7 +6,9 @@ import {
   Eye,
   Flag,
   LayoutGrid,
+  Moon,
   RotateCcw,
+  Sun,
   X,
   Clock,
   AlertCircle,
@@ -28,6 +30,7 @@ import {
   type ExamSessionState,
   type QuizMode,
 } from './utils/storage';
+import { applyTheme, getInitialTheme, saveTheme, type Theme } from './utils/theme';
 import { ExamOverview } from './components/ExamOverview';
 import { QuestionRenderer } from './components/QuestionRenderer';
 import { AttemptReview } from './components/AttemptReview';
@@ -43,7 +46,9 @@ function formatTimer(seconds: number): string {
 
 export default function App() {
   const initialNav = useMemo(() => {
-    if (typeof window === 'undefined') return { view: 'overview' as AppView, activeExamId: 'uas-2025' as ExamData['id'] };
+    if (typeof window === 'undefined') {
+      return { view: 'overview' as AppView, activeExamId: 'uas-2025' as ExamData['id'] };
+    }
     const saved = loadNavState();
     const params = new URLSearchParams(window.location.search);
     if (params.get('autostart') === '1') {
@@ -54,10 +59,17 @@ export default function App() {
 
   const [view, setView] = useState<AppView>(initialNav.view);
   const [activeExamId, setActiveExamId] = useState<ExamData['id']>(initialNav.activeExamId);
+  const [theme, setTheme] = useState<Theme>(() => getInitialTheme());
+
+  useEffect(() => {
+    applyTheme(theme);
+    saveTheme(theme);
+  }, [theme]);
 
   useEffect(() => {
     saveNavState({ view, activeExamId });
   }, [view, activeExamId]);
+
   const [sessions, setSessions] = useState<Record<string, ExamSessionState>>(() =>
     Object.fromEntries(EXAMS.map((e) => [e.id, loadExamSession(e.id)]))
   );
@@ -67,6 +79,10 @@ export default function App() {
   const exam = useMemo(() => getExamById(activeExamId), [activeExamId]);
   const session = sessions[activeExamId] ?? createEmptySession();
   const currentQuestion = exam.questions[session.currentIndex] ?? exam.questions[0];
+
+  const handleToggleTheme = () => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  };
 
   const updateSession = (
     examId: ExamData['id'],
@@ -246,13 +262,13 @@ export default function App() {
   const renderNavigatorGrid = () => (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold text-slate-900">Quiz Navigation</h2>
-        <span className="font-mono text-xs text-slate-500 tabular-nums">
+        <h2 className="font-sans text-sm font-semibold text-[var(--ink)]">Questions</h2>
+        <span className="font-mono text-xs text-[var(--muted)] tabular-nums">
           {examSummary.answeredQs}/{exam.questions.length}
         </span>
       </div>
 
-      <div className="grid grid-cols-5 sm:grid-cols-6 lg:grid-cols-4 xl:grid-cols-5 gap-2">
+      <div className="grid grid-cols-5 gap-1.5">
         {exam.questions.map((q, idx) => {
           const isCurrent = idx === session.currentIndex;
           const prog = countQuestionProgress(q, session.answers[q.id]);
@@ -261,17 +277,22 @@ export default function App() {
           const qGrade = qChecked ? examSummary.graded.questionGrades[q.id] : null;
           const qFlagged = session.flaggedIds.includes(q.id);
 
-          let btnStyle = 'border-slate-200 bg-white text-slate-700 hover:border-slate-400';
+          let btnStyle =
+            'border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] hover:border-[var(--ink)]';
           if (qGrade) {
             if (qGrade.status === 'correct') {
-              btnStyle = 'border-emerald-600 bg-emerald-50 text-emerald-900';
+              btnStyle =
+                'border-[var(--ok-border)] bg-[var(--ok-bg)] text-[var(--ok-ink)]';
             } else if (qGrade.status === 'partial') {
-              btnStyle = 'border-amber-500 bg-amber-50 text-amber-900';
+              btnStyle =
+                'border-[var(--warn-border)] bg-[var(--warn-bg)] text-[var(--warn-ink)]';
             } else if (qGrade.status === 'incorrect') {
-              btnStyle = 'border-red-500 bg-red-50 text-red-900';
+              btnStyle =
+                'border-[var(--err-border)] bg-[var(--err-bg)] text-[var(--err-ink)]';
             }
           } else if (prog.answered > 0) {
-            btnStyle = 'border-blue-300 bg-blue-50 text-blue-900';
+            btnStyle =
+              'border-[var(--ink)]/40 bg-[var(--surface-strong)] text-[var(--ink)]';
           }
 
           return (
@@ -283,14 +304,14 @@ export default function App() {
                 prog.answered > 0 ? ', answered' : ''
               }`}
               aria-current={isCurrent ? 'step' : undefined}
-              className={`relative flex h-10 items-center justify-center rounded-lg border font-mono text-xs font-semibold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-blue-600 ${btnStyle} ${
-                isCurrent ? 'ring-2 ring-blue-700 ring-offset-1' : ''
+              className={`relative flex h-9 items-center justify-center rounded-[4px] border font-mono text-xs font-medium tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-[var(--ink)] ${btnStyle} ${
+                isCurrent ? 'ring-2 ring-[var(--ink)] ring-offset-1 ring-offset-[var(--bg)]' : ''
               }`}
             >
               {q.number}
               {qFlagged && (
                 <Flag
-                  className="absolute right-1 top-1 h-2.5 w-2.5 fill-amber-500 text-amber-600"
+                  className="absolute right-0.5 top-0.5 h-2.5 w-2.5 fill-[var(--ink)] text-[var(--ink)]"
                   aria-hidden="true"
                 />
               )}
@@ -299,17 +320,17 @@ export default function App() {
         })}
       </div>
 
-      <div className="border-t border-slate-200 pt-3 space-y-2 text-xs text-slate-600">
+      <div className="border-t border-[var(--line)] pt-4 space-y-2.5 text-xs text-[var(--muted)]">
         <div className="flex items-center justify-between">
           <span>Mode</span>
-          <div className="inline-flex rounded-md bg-slate-100 p-0.5">
+          <div className="inline-flex rounded-[4px] bg-[var(--surface)] p-0.5">
             <button
               type="button"
               onClick={() => handleSwitchMode('practice')}
-              className={`rounded px-2 py-1 text-xs font-medium transition-colors ${
+              className={`rounded-[3px] border px-2.5 py-1 text-xs font-medium transition-colors ${
                 session.mode === 'practice'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'border-[var(--line)] bg-[var(--bg)] text-[var(--ink)]'
+                  : 'border-transparent text-[var(--muted)] hover:text-[var(--ink)]'
               }`}
             >
               Practice
@@ -317,10 +338,10 @@ export default function App() {
             <button
               type="button"
               onClick={() => handleSwitchMode('exam')}
-              className={`rounded px-2 py-1 text-xs font-medium transition-colors ${
+              className={`rounded-[3px] border px-2.5 py-1 text-xs font-medium transition-colors ${
                 session.mode === 'exam'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'border-[var(--line)] bg-[var(--bg)] text-[var(--ink)]'
+                  : 'border-transparent text-[var(--muted)] hover:text-[var(--ink)]'
               }`}
             >
               Exam
@@ -330,10 +351,10 @@ export default function App() {
 
         <div className="flex items-center justify-between">
           <span className="inline-flex items-center gap-1.5">
-            <Clock className="h-3.5 w-3.5 text-slate-500" />
+            <Clock className="h-3.5 w-3.5 text-[var(--muted)]" />
             {session.mode === 'exam' ? 'Time Left' : 'Elapsed'}
           </span>
-          <span className="font-mono font-semibold text-slate-900 tabular-nums">
+          <span className="font-mono font-medium text-[var(--ink)] tabular-nums">
             {session.mode === 'exam'
               ? formatTimer(remainingSeconds)
               : formatTimer(session.elapsedSeconds)}
@@ -341,8 +362,8 @@ export default function App() {
         </div>
 
         <div className="flex items-center justify-between">
-          <span>Current Marks</span>
-          <span className="font-mono font-semibold text-slate-900 tabular-nums">
+          <span>Marks</span>
+          <span className="font-mono font-medium text-[var(--ink)] tabular-nums">
             {examSummary.graded.totalEarned.toFixed(2)} / {exam.totalMarks.toFixed(2)}
           </span>
         </div>
@@ -351,81 +372,90 @@ export default function App() {
       <button
         type="button"
         onClick={handleFinishAttempt}
-        className="w-full rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-slate-800 transition-colors focus-visible:outline-2 focus-visible:outline-blue-600"
+        className="btn-secondary w-full h-10 px-4 text-xs font-medium"
       >
-        {session.submitted ? 'View Attempt Review' : 'Finish & Review Attempt'}
+        {session.submitted ? 'View Review' : 'Finish & Review'}
       </button>
     </div>
   );
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A]">
-      {/* Strict 3-Zone Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xs">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-8 px-4 sm:px-6">
-          {/* Zone 1: Single-element Brand Wordmark */}
+    <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)]">
+      <a href="#main-content" className="skip-link">
+        Skip to content
+      </a>
+
+      {/* Monochrome Opaque Top Bar */}
+      <header className="sticky top-0 z-30 border-b border-[var(--line)] bg-[var(--bg)]">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-6 px-5 sm:px-8">
           <button
             type="button"
             onClick={() => setView('overview')}
-            className="font-display text-lg font-bold tracking-tight text-slate-900 hover:text-blue-700 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-blue-600"
+            className="font-display text-[20px] font-medium tracking-[-0.02em] text-[var(--ink)] hover:opacity-70 transition-opacity whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--ink)] focus-visible:outline-offset-2 rounded-[4px]"
           >
-            PSD Exam Studio
+            UAS PSD
           </button>
 
-          {/* Zone 2: Clean single-line text nav links */}
           <nav
             aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600"
+            className="hidden md:flex h-full items-center gap-6 text-sm"
           >
             <button
               type="button"
               onClick={() => setView('overview')}
-              className={`py-1 transition-colors whitespace-nowrap shrink-0 ${
-                view === 'overview'
-                  ? 'text-blue-700 underline underline-offset-8 decoration-2'
-                  : 'hover:text-slate-900'
-              }`}
+              aria-current={view === 'overview' ? 'page' : undefined}
+              className="nav-link"
             >
               Overview
             </button>
-            {EXAMS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  setActiveExamId(item.id);
-                  setView('quiz');
-                }}
-                className={`py-1 transition-colors whitespace-nowrap shrink-0 ${
-                  (view === 'quiz' || view === 'review') && activeExamId === item.id
-                    ? 'text-blue-700 underline underline-offset-8 decoration-2'
-                    : 'hover:text-slate-900'
-                }`}
-              >
-                {item.shortTitle}
-              </button>
-            ))}
+            {EXAMS.map((item) => {
+              const isActive = (view === 'quiz' || view === 'review') && activeExamId === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveExamId(item.id);
+                    setView('quiz');
+                    setMobileNavOpen(false);
+                  }}
+                  aria-current={isActive ? 'page' : undefined}
+                  className="nav-link"
+                >
+                  {item.shortTitle}
+                </button>
+              );
+            })}
           </nav>
 
-          {/* Zone 3: Single primary CTA */}
-          <div className="flex items-center shrink-0">
-            {view === 'quiz' ? (
+          <div className="flex items-center gap-2.5 shrink-0">
+            {view !== 'overview' && (
+              <button
+                type="button"
+                onClick={() => setView('overview')}
+                className="md:hidden text-xs font-medium text-[var(--muted)] hover:text-[var(--ink)] whitespace-nowrap"
+              >
+                Exams
+              </button>
+            )}
+            {view === 'quiz' && (
               <button
                 type="button"
                 onClick={handleFinishAttempt}
-                className="rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-blue-600"
+                className="btn-secondary h-9 px-3.5 text-xs font-medium whitespace-nowrap shrink-0"
               >
-                Finish & Review
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => handleStartExam(activeExamId, 'practice')}
-                className="rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-blue-600"
-              >
-                Start Practice
+                {session.submitted ? 'Review' : 'Finish'}
               </button>
             )}
+            <button
+              type="button"
+              onClick={handleToggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              className="btn-secondary inline-flex h-9 w-9 items-center justify-center shrink-0"
+            >
+              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
           </div>
         </div>
       </header>
@@ -455,79 +485,77 @@ export default function App() {
       )}
 
       {view === 'quiz' && (
-        <div className="mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6 py-6 sm:py-8">
-          {/* Exam Switcher & Mobile Drawer Trigger */}
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-            <div className="space-y-0.5">
-              <p className="text-xs text-slate-500">
-                {exam.course} · {exam.examDate}
+        <div className="mx-auto w-full max-w-6xl flex-1 px-5 sm:px-8 py-8 view-enter">
+          <div className="mb-6 pb-5 border-b border-[var(--line)] flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h1 className="font-display text-2xl sm:text-[28px] font-medium tracking-[-0.02em] text-[var(--ink)]">
+                {exam.title}
+              </h1>
+              <p className="mt-1 font-mono text-xs text-[var(--muted)]">
+                {exam.term} · {exam.examDate}
               </p>
-              <h1 className="text-xl font-bold text-slate-900">{exam.title}</h1>
             </div>
             <div className="flex items-center gap-2 lg:hidden">
               <button
                 type="button"
                 onClick={() => setMobileNavOpen((o) => !o)}
                 aria-expanded={mobileNavOpen}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 whitespace-nowrap"
+                className="btn-secondary inline-flex h-10 items-center gap-1.5 px-3 text-xs font-medium whitespace-nowrap"
               >
-                <LayoutGrid className="h-4 w-4" />
+                <LayoutGrid className="h-3.5 w-3.5" />
                 Questions ({session.currentIndex + 1}/{exam.questions.length})
               </button>
             </div>
           </div>
 
           {mobileNavOpen && (
-            <div className="mb-6 rounded-xl border border-slate-200 bg-white p-5 lg:hidden">
+            <div className="mb-6 rounded-[6px] border border-[var(--line)] bg-[var(--bg)] p-5 lg:hidden">
               {renderNavigatorGrid()}
             </div>
           )}
 
-          <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] gap-6 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-[248px_minmax(0,1fr)] gap-8 lg:gap-10 items-start">
             {/* Sticky Desktop Question Navigator */}
             <aside
               aria-label="Question navigator"
-              className="hidden lg:block sticky top-24 rounded-xl border border-slate-200 bg-white p-5"
+              className="hidden lg:block sticky top-20 rounded-[6px] border border-[var(--line)] bg-[var(--bg)] p-5"
             >
               {renderNavigatorGrid()}
             </aside>
 
             {/* Primary Question Stage */}
-            <main className="space-y-6 min-w-0">
-              <article className="rounded-xl border border-slate-200 bg-white p-5 sm:p-8 space-y-6">
+            <main id="main-content" className="min-w-0">
+              <article className="space-y-6">
                 {/* Question Header Bar */}
-                <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4">
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                      <span className="font-mono font-semibold text-slate-900">
-                        Question {currentQuestion.number} of {exam.questions.length}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span className="font-mono tabular-nums">
-                        Mark{' '}
-                        {currentGrade
-                          ? `${currentGrade.earnedMarks.toFixed(2)} out of ${currentQuestion.maxMarks.toFixed(2)}`
-                          : `${currentQuestion.maxMarks.toFixed(2)}`}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span>{currentQuestion.topic}</span>
-                    </div>
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--line)]">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]">
+                    <span className="font-mono font-semibold text-[var(--ink)] tabular-nums">
+                      Q{currentQuestion.number} / {exam.questions.length}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-mono tabular-nums">
+                      {currentGrade
+                        ? `${currentGrade.earnedMarks.toFixed(2)} / ${currentQuestion.maxMarks.toFixed(2)} marks`
+                        : `${currentQuestion.maxMarks.toFixed(2)} marks`}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span>{currentQuestion.topic}</span>
                   </div>
 
                   <button
                     type="button"
                     onClick={handleToggleFlag}
                     aria-pressed={isFlagged}
-                    className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                    className={`inline-flex h-8 items-center gap-1.5 rounded-[4px] border px-2.5 text-xs font-medium transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[var(--ink)] ${
                       isFlagged
-                        ? 'border-amber-400 bg-amber-50 text-amber-900'
-                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                        ? 'border-[var(--ink)] bg-[var(--surface-strong)] text-[var(--ink)]'
+                        : 'border-[var(--line)] bg-[var(--bg)] text-[var(--muted)] hover:border-[var(--ink)] hover:text-[var(--ink)]'
                     }`}
                   >
                     <Flag
-                      className={`h-3.5 w-3.5 ${isFlagged ? 'fill-amber-500 text-amber-600' : ''}`}
+                      className={`h-3.5 w-3.5 ${isFlagged ? 'fill-[var(--ink)] text-[var(--ink)]' : ''}`}
                     />
-                    {isFlagged ? 'Flagged' : 'Flag Question'}
+                    {isFlagged ? 'Flagged' : 'Flag'}
                   </button>
                 </div>
 
@@ -547,72 +575,72 @@ export default function App() {
                 {isQuestionChecked && currentGrade && (
                   <div
                     role="status"
-                    className={`rounded-xl border p-4 sm:p-5 space-y-2 ${
+                    className={`rounded-[6px] border p-4 sm:p-5 space-y-2 ${
                       currentGrade.status === 'correct'
-                        ? 'border-emerald-200 bg-emerald-50/60'
+                        ? 'border-[var(--ok-border-soft)] bg-[var(--ok-bg)]'
                         : currentGrade.status === 'partial'
-                          ? 'border-amber-200 bg-amber-50/60'
-                          : 'border-red-200 bg-red-50/60'
+                          ? 'border-[var(--warn-border-soft)] bg-[var(--warn-bg)]'
+                          : 'border-[var(--err-border-soft)] bg-[var(--err-bg)]'
                     }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2 font-semibold text-sm">
                         {currentGrade.status === 'correct' ? (
                           <>
-                            <Check className="h-4 w-4 text-emerald-700" />
-                            <span className="text-emerald-900">Correct</span>
+                            <Check className="h-4 w-4 text-[var(--ok-ink)]" />
+                            <span className="text-[var(--ok-ink)]">Correct</span>
                           </>
                         ) : currentGrade.status === 'partial' ? (
                           <>
-                            <AlertCircle className="h-4 w-4 text-amber-700" />
-                            <span className="text-amber-900">
+                            <AlertCircle className="h-4 w-4 text-[var(--warn-ink)]" />
+                            <span className="text-[var(--warn-ink)]">
                               Partially correct ({currentGrade.correctCount} of{' '}
                               {currentGrade.totalItems} items)
                             </span>
                           </>
                         ) : (
                           <>
-                            <X className="h-4 w-4 text-red-700" />
-                            <span className="text-red-900">Incorrect</span>
+                            <X className="h-4 w-4 text-[var(--err-ink)]" />
+                            <span className="text-[var(--err-ink)]">Incorrect</span>
                           </>
                         )}
                       </div>
-                      <span className="font-mono text-xs font-semibold text-slate-800 tabular-nums">
+                      <span className="font-mono text-xs font-semibold text-[var(--ink)] tabular-nums">
                         {currentGrade.earnedMarks.toFixed(2)} / {currentGrade.maxMarks.toFixed(2)}{' '}
                         marks
                       </span>
                     </div>
-                    <p className="text-sm leading-relaxed text-slate-700">
+                    <p className="text-sm leading-relaxed text-[var(--ink)]/85">
                       {currentQuestion.explanation}
                     </p>
                   </div>
                 )}
 
                 {/* Action Toolbar */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-5">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] pt-5">
                   <div className="flex flex-wrap items-center gap-2.5">
                     {session.mode === 'practice' && !session.submitted && (
                       <>
                         <button
                           type="button"
                           onClick={handleCheckQuestion}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 transition-colors focus-visible:outline-2 focus-visible:outline-blue-600 whitespace-nowrap"
+                          className="btn-primary inline-flex h-10 items-center gap-1.5 px-4 text-sm font-medium whitespace-nowrap"
                         >
                           <Check className="h-4 w-4" />
-                          Check Answer
+                          Check
                         </button>
                         <button
                           type="button"
                           onClick={handleRevealSolution}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50 transition-colors focus-visible:outline-2 focus-visible:outline-blue-600 whitespace-nowrap"
+                          className="btn-secondary inline-flex h-10 items-center gap-1.5 px-3.5 text-sm font-medium whitespace-nowrap"
                         >
-                          <Eye className="h-4 w-4 text-slate-600" />
-                          Show Solution
+                          <Eye className="h-4 w-4 text-[var(--muted)]" />
+                          Solution
                         </button>
                         <button
                           type="button"
                           onClick={handleResetQuestion}
-                          className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors whitespace-nowrap"
+                          className="btn-ghost inline-flex h-10 items-center gap-1.5 px-3 text-sm font-medium whitespace-nowrap"
                         >
                           <RotateCcw className="h-4 w-4" />
                           Clear
@@ -620,18 +648,15 @@ export default function App() {
                       </>
                     )}
                     {session.mode === 'exam' && !session.submitted && (
-                      <p className="text-xs text-slate-500">
-                        Exam mode active — answers will be graded when you click Finish &amp;
-                        Review.
-                      </p>
+                      <p className="font-mono text-xs text-[var(--muted)]">Graded when finished</p>
                     )}
                     {session.submitted && (
                       <button
                         type="button"
                         onClick={() => setView('review')}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50 transition-colors whitespace-nowrap"
+                        className="btn-secondary inline-flex h-10 items-center px-4 text-sm font-medium whitespace-nowrap"
                       >
-                        Back to Attempt Review
+                        Back to Review
                       </button>
                     )}
                   </div>
@@ -641,7 +666,7 @@ export default function App() {
                       type="button"
                       disabled={session.currentIndex === 0}
                       onClick={() => handleJumpToQuestion(session.currentIndex - 1)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
+                      className="btn-secondary inline-flex h-10 items-center gap-1 px-3.5 text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
                     >
                       <ChevronLeft className="h-4 w-4" />
                       Previous
@@ -650,7 +675,11 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => handleJumpToQuestion(session.currentIndex + 1)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 transition-colors whitespace-nowrap"
+                        className={`${
+                          session.mode === 'exam' || session.submitted
+                            ? 'btn-primary'
+                            : 'btn-secondary'
+                        } inline-flex h-10 items-center gap-1 px-4 text-sm font-medium whitespace-nowrap`}
                       >
                         Next
                         <ChevronRight className="h-4 w-4" />
@@ -659,9 +688,9 @@ export default function App() {
                       <button
                         type="button"
                         onClick={handleFinishAttempt}
-                        className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 transition-colors whitespace-nowrap"
+                        className="btn-primary inline-flex h-10 items-center gap-1 px-4 text-sm font-medium whitespace-nowrap"
                       >
-                        Finish Attempt
+                        Finish
                       </button>
                     )}
                   </div>
